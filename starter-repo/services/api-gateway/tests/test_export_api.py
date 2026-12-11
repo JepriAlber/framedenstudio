@@ -100,6 +100,28 @@ def test_srt_matches_block_positions_via_api(client, db):
         cursor += 1200 + pause
 
 
+def test_qa06_srt_matches_speech_in_master_wav(client, db):
+    """QA-06: batas tiap baris SRT cocok dengan awal/akhir ucapan yang TERUKUR di WAV master (< 50 ms)."""
+    p, blocks = ready_project(client, db)
+    body = export(client, p["id"], formats=["wav"]).json()
+    by_fmt = {a["format"]: a["id"] for a in body["assets"]}
+    audio, sr = sf.read(io.BytesIO(client.get(f"{API}/assets/{by_fmt['wav']}/download").content))
+    rows = parse_srt(client.get(f"{API}/assets/{by_fmt['srt']}/download").text)
+
+    win = sr // 1000  # ~1 ms
+    n = len(audio) // win
+    env = np.abs(audio[: n * win]).reshape(n, win).max(axis=1)
+    idx = np.flatnonzero(env > env.max() * 10 ** (-45 / 20))
+    cuts = np.flatnonzero(np.diff(idx) >= 150)  # celah diam >= 150 ms = batas blok
+    starts = [idx[0]] + [idx[c + 1] for c in cuts]
+    ends = [idx[c] + 1 for c in cuts] + [idx[-1] + 1]
+    to_ms = lambda i: i * win / sr * 1000
+
+    assert len(starts) == len(rows) == len(blocks)
+    for (srt_start, srt_end, _), a, b in zip(rows, starts, ends):
+        assert abs(to_ms(a) - srt_start) < 50 and abs(to_ms(b) - srt_end) < 50
+
+
 def test_assets_recorded_as_master_export(client, db):
     p, _ = ready_project(client, db)
     export(client, p["id"])

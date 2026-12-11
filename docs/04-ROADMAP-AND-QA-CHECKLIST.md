@@ -31,10 +31,10 @@ Gunakan daftar periksa berikut sebelum menyatakan Modul Audio **FrameDen Studio*
 
 | ID Test | Skenario Pengujian | Hasil yang Diharapkan (Expected Result) | Status |
 | :--- | :--- | :--- | :--- |
-| **QA-01** | Unggah sampel suara berdurasi < 3 detik atau format non-audio di Voice Vault. | Sistem menolak unggahan dan menampilkan pesan validasi yang jelas tanpa membuat aplikasi *crash*. | [ ] |
+| **QA-01** | Unggah sampel suara berdurasi < 3 detik atau format non-audio di Voice Vault. | Sistem menolak unggahan dan menampilkan pesan validasi yang jelas tanpa membuat aplikasi *crash*. | [x] |
 | **QA-02** | Input naskah dengan angka & mata uang: `"Harganya Rp250.500 atau diskon 15%."` | `script_parser.py` mengubahnya menjadi `"Harganya dua ratus lima puluh ribu lima ratus rupiah atau diskon lima belas persen."` | [x] |
 | **QA-03** | Input naskah dengan istilah di `lexicon.json` (misal: `"API"`, `"AI"`, `"UI/UX"`). | Teks ternormalisasi sesuai ejaan fonetik di kamus sehingga pelafalan TTS terdengar natural. | [x] |
 | **QA-04** | Edit 1 kalimat pada proyek berisi 20 blok, lalu klik *Render All*. | Hanya 1 blok yang diubah yang diproses ulang oleh GPU; 19 blok lainnya langsung menggunakan file dari `block_cache`. | [x] |
 | **QA-05** | Gabungkan 10 blok audio menjadi file master dan ukur *loudness* dengan FFmpeg `ebur128`. | Integrated loudness berada pada rentang **-14.5 LUFS hingga -13.5 LUFS** dan tidak ada *audio clipping* (> -1.0 dBTP). | [ ] |
-| **QA-06** | Periksa sinkronisasi file `.srt` hasil ekspor terhadap file audio master `.wav`. | Waktu mulai dan selesai setiap baris takarir cocok dengan awal dan akhir ucapan tiap kalimat (selisih < 50 ms). | [ ] |
+| **QA-06** | Periksa sinkronisasi file `.srt` hasil ekspor terhadap file audio master `.wav`. | Waktu mulai dan selesai setiap baris takarir cocok dengan awal dan akhir ucapan tiap kalimat (selisih < 50 ms). | [x] |
 | **QA-07** | Simulasi GPU sibuk dengan mengirim 15 permintaan render blok bersamaan. | Antrean Redis memproses tugas secara berurutan tanpa error *CUDA Out-Of-Memory*. | [ ] |
