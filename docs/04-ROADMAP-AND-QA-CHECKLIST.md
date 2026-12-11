@@ -38,3 +38,9 @@ Gunakan daftar periksa berikut sebelum menyatakan Modul Audio **FrameDen Studio*
 | **QA-05** | Gabungkan 10 blok audio menjadi file master dan ukur *loudness* dengan FFmpeg `ebur128`. | Integrated loudness berada pada rentang **-14.5 LUFS hingga -13.5 LUFS** dan tidak ada *audio clipping* (> -1.0 dBTP). | [x] |
 | **QA-06** | Periksa sinkronisasi file `.srt` hasil ekspor terhadap file audio master `.wav`. | Waktu mulai dan selesai setiap baris takarir cocok dengan awal dan akhir ucapan tiap kalimat (selisih < 50 ms). | [x] |
 | **QA-07** | Simulasi GPU sibuk dengan mengirim 15 permintaan render blok bersamaan. | Antrean Redis memproses tugas secara berurutan tanpa error *CUDA Out-Of-Memory*. | [ ] |
+
+> **Catatan QA-07 (status sebagian, belum dicentang):** bagian antrean sudah terbukti. Test `test_qa07_fifteen_jobs_run_one_at_a_time_in_order`
+> memastikan 15 job diproses satu per satu (tidak pernah ada dua sintesis bersamaan), berurutan FIFO, satu job yang gagal dengan
+> "CUDA out of memory" tidak menghentikan antrean, dan cache CUDA dilepas setelah setiap job. Uji langsung pada server dengan worker
+> mock juga menerima 15 permintaan serentak tanpa error HTTP dan semuanya selesai. **Yang belum terbukti:** tidak adanya CUDA OOM
+> sungguhan, karena butuh GPU dan bobot GPT-SoVITS. Centang item ini setelah diuji di mesin GPU.

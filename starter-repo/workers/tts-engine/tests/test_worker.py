@@ -254,3 +254,44 @@ def test_no_toplevel_torch_import():
             elif isinstance(node, ast.ImportFrom):
                 names = [node.module or ""]
             assert not any(n.split(".")[0] == "torch" for n in names), f"{f.name} mengimpor torch di tingkat atas"
+
+
+# ---------- QA-07: antrean 15 permintaan, satu GPU ----------
+def test_qa07_fifteen_jobs_run_one_at_a_time_in_order(r, root, monkeypatch):
+    """15 job sekaligus: tidak pernah ada dua job aktif bersamaan, urutan FIFO, OOM satu job tidak menghentikan antrean."""
+    active, peak, order, freed = [0], [0], [], []
+
+    class Spy(MockTTSAdapter):
+        def synthesize(self, text, *a, **k):
+            active[0] += 1
+            peak[0] = max(peak[0], active[0])
+            order.append(text)
+            try:
+                if text == "kalimat-07":
+                    raise RuntimeError("CUDA out of memory. Tried to allocate 2.00 GiB")
+                return super().synthesize(text, *a, **k)
+            finally:
+                active[0] -= 1
+
+    fake_torch = types.SimpleNamespace(
+        cuda=types.SimpleNamespace(is_available=lambda: True, empty_cache=lambda: freed.append(1))
+    )
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+
+    names = [f"kalimat-{i:02d}" for i in range(15)]
+    for n in names:
+        enqueue_job(r, make_job(n, text=n), queue=QUEUE)
+    assert r.llen(QUEUE) == 15
+
+    handled = 0
+    while worker.process_one(r, lambda e: Spy(), timeout=1, queue=QUEUE, root=root):
+        handled += 1
+
+    assert handled == 15 and r.llen(QUEUE) == 0
+    assert peak[0] == 1  # tidak pernah ada dua sintesis berjalan bersamaan
+    assert order == names  # FIFO
+    assert len(freed) == 15  # cache CUDA dilepas setelah SETIAP job, termasuk yang gagal
+
+    states = {n: status(r, n) for n in names}
+    assert states["kalimat-07"]["status"] == "failed" and "out of memory" in states["kalimat-07"]["error"]
+    assert all(s["status"] == "done" for n, s in states.items() if n != "kalimat-07")
