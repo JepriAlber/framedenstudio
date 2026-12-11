@@ -482,21 +482,40 @@
 
     const list = h("div", { class: "voice-list" });
     if (!S.voices.length) list.append(h("div", { class: "notice" }, "Belum ada suara. Unggah rekaman pertama Anda di atas."));
-    for (const v of S.voices) {
-      const del = h("button", { class: "btn small danger", type: "button" }, "Hapus");
-      del.addEventListener("click", async () => {
-        if (!(await confirmBox("Hapus suara ini?", `"${v.name}" akan dihapus dari Voice Vault.`, "Hapus", true))) return;
-        const done = await guarded(async () => { await api(`/voices/${v.id}`, { method: "DELETE" }); return true; });
-        if (done) { toast("Suara dihapus.", "ok"); await route(); }
+    else {
+      const rows = S.voices.map((v) => {
+        const del = h("button", { class: "btn small danger", type: "button" }, "Hapus");
+        del.addEventListener("click", async () => {
+          if (!(await confirmBox("Hapus suara ini?", `"${v.name}" akan dihapus dari Voice Vault.`, "Hapus", true))) return;
+          const done = await guarded(async () => { await api(`/voices/${v.id}`, { method: "DELETE" }); return true; });
+          if (done) { toast("Suara dihapus.", "ok"); await route(); }
+        });
+        return h(
+          "tr",
+          null,
+          h("td", { class: "c-name" }, h("b", null, v.name), h("span", { class: "ref", title: v.reference_text }, "“", v.reference_text, "”")),
+          h("td", null, h("span", { class: "badge accent" }, v.engine_type === "gpt_sovits" ? "GPT-SoVITS" : "OpenVoice")),
+          h("td", { class: "mono" }, v.duration_s ? fmtDur(v.duration_s) : "–"),
+          h("td", { class: "mono" }, `${Number(v.default_speed).toFixed(2)}×`),
+          h("td", null, h("audio", { controls: true, preload: "none", src: `${API}/voices/${encodeURIComponent(v.id)}/sample`, "aria-label": `Sampel suara ${v.name}` })),
+          h("td", { class: "c-act" }, h("div", { class: "row" }, h("button", { class: "btn small", type: "button", onclick: () => editVoiceDialog(v) }, "Edit"), del)),
+        );
       });
       list.append(
         h(
-          "article",
-          { class: "card voice" },
-          h("div", null, h("h3", null, v.name), h("div", { class: "meta" }, h("span", { class: "badge accent" }, v.engine_type === "gpt_sovits" ? "GPT-SoVITS" : "OpenVoice"), v.duration_s ? h("span", { class: "badge mono" }, fmtDur(v.duration_s)) : null, h("span", { class: "badge mono" }, `${Number(v.default_speed).toFixed(2)}×`))),
-          h("div", { class: "row" }, h("button", { class: "btn small", type: "button", onclick: () => editVoiceDialog(v) }, "Edit"), del),
-          h("p", { class: "ref" }, "“", v.reference_text, "”"),
-          h("audio", { controls: true, preload: "none", src: `${API}/voices/${encodeURIComponent(v.id)}/sample`, "aria-label": `Sampel suara ${v.name}` }),
+          "div",
+          { class: "card table-card" },
+          h("div", { class: "table-head" }, h("h2", null, "Suara tersimpan"), h("span", { class: "badge" }, `${S.voices.length} suara`)),
+          h(
+            "div",
+            { class: "table-wrap" },
+            h(
+              "table",
+              { class: "tbl" },
+              h("thead", null, h("tr", null, ["Nama & transkrip", "Engine", "Durasi", "Kecepatan", "Sampel", ""].map((t) => h("th", { scope: "col" }, t)))),
+              h("tbody", null, rows),
+            ),
+          ),
         ),
       );
     }

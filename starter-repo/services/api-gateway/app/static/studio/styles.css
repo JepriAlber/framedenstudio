@@ -318,3 +318,22 @@ a.btn.primary{color:var(--accent-ink)}
 .stat b { font-size: 30px; letter-spacing: -.02em; line-height: 1.15; }
 .stat span { color: var(--faint); font-size: 12px; }
 @media (max-width: 560px) { .stats { grid-template-columns: 1fr; } }
+
+/* ---------- tabel suara ---------- */
+.table-card { padding: 0; overflow: hidden; }
+.table-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.table-head h2 { font-size: 16px; }
+.table-wrap { overflow-x: auto; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tbl th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); font-weight: 600; padding: 10px 16px; background: var(--panel-2); white-space: nowrap; }
+.tbl td { padding: 12px 16px; border-top: 1px solid var(--line-soft); vertical-align: middle; }
+.tbl tbody tr:hover { background: var(--panel-2); }
+.tbl .c-name { min-width: 220px; max-width: 340px; }
+.tbl .c-name b { display: block; font-size: 15px; }
+.tbl .ref { display: block; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbl audio { width: 240px; height: 36px; display: block; }
+.tbl .c-act { text-align: right; }
+.tbl .c-act .row { justify-content: flex-end; flex-wrap: nowrap; gap: 8px; }
+.voice-list { margin-top: 24px; }
+.tbl td:not(.c-name) { white-space: nowrap; }
+.tbl .badge { white-space: nowrap; }
