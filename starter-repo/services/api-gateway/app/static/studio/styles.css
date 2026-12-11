@@ -282,6 +282,7 @@ dialog::backdrop { background: rgba(10, 16, 28, .5); backdrop-filter: blur(2px);
 .skeleton { height: 90px; border-radius: var(--radius); background: linear-gradient(90deg, var(--panel) 0%, var(--panel-2) 50%, var(--panel) 100%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
+.scrim { display: none; }
 @media (max-width: 880px) {
   .shell { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 100vh; }
   .sidebar { position: fixed; inset: 0 auto 0 0; width: min(300px, 86vw); z-index: 40; transform: translateX(-102%); visibility: hidden; transition: transform .2s ease, visibility .2s; }
@@ -292,6 +293,8 @@ dialog::backdrop { background: rgba(10, 16, 28, .5); backdrop-filter: blur(2px);
   .proj-meta { grid-template-columns: minmax(0, 1fr) 90px; }
   .audio-row audio { min-width: 0; flex-basis: 100%; }
   .menu-btn.icon-btn { display: inline-grid; }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(10, 16, 28, .45); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  body[data-nav="open"] .scrim { opacity: 1; pointer-events: auto; }
   main { overflow: visible; }
   .controls { grid-template-columns: 1fr 1fr; }
   .proj-meta { grid-template-columns: 1fr 100px; }

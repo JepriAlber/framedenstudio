@@ -248,10 +248,12 @@
           ),
           h("main", { id: "main", tabIndex: -1 }),
         ),
+        h("div", { class: "scrim", onclick: closeNav }),
       ),
     );
     applyTheme(initialTheme());
     app.addEventListener("click", (e) => { if (e.target.closest(".sidebar a")) closeNav(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeNav(); });
   }
 
   function paintSidebar(activeId) {
