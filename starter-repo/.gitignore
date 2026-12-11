@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# Environment & Secrets
+.env
+.env.local
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+
+# AI Model Weights & Generated Storage (Jangan commit file media besar ke Git)
+workers/**/weights/*
+!workers/**/weights/.gitkeep
+storage/voice_samples/*
+storage/assets/*
+storage/exports/*
+storage/*.db
+# storage yang terbentuk saat service dijalankan dari subfolder (mis. services/api-gateway)
+**/storage/framedenstudio.db
+services/*/storage/

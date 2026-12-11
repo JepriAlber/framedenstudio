@@ -1,0 +1,11 @@
+# Caches & artefak lokal
+.pytest_cache/
+.claude/
+*.log
+*.pid
+pid*.txt
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+shot_*.png
