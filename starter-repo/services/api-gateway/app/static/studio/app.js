@@ -344,6 +344,15 @@
         h("section", { class: "hero" }, h("h1", null, "Studio narasi dengan suara Anda sendiri"), h("p", null, "Ubah naskah menjadi audio siap unggah: dipecah per kalimat, dirender dengan cache, lalu diratakan ke −14 LUFS lengkap dengan takarir .srt.")),
         h(
           "div",
+          { class: "stats" },
+          [
+            ["Suara tersimpan", S.voices.length, "Voice Vault"],
+            ["Proyek", S.projects.length, "Total proyek"],
+            ["Blok narasi", S.projects.reduce((n, p) => n + p.block_count, 0), "Di semua proyek"],
+          ].map(([label, value, note]) => h("div", { class: "card stat" }, h("small", null, label), h("b", null, String(value)), h("span", null, note))),
+        ),
+        h(
+          "div",
           { class: "steps" },
           steps.map((s) =>
             h("div", { class: "card step", dataset: { done: String(s.done), next: String(next === s) } }, h("div", { class: "no" }, s.done ? "✓" : String(s.n)), h("div", null, h("h3", null, s.title), h("p", null, s.text)), s.cta),

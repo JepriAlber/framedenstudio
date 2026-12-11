@@ -283,9 +283,14 @@ dialog::backdrop { background: rgba(10, 16, 28, .5); backdrop-filter: blur(2px);
 @keyframes shimmer { to { background-position: -200% 0; } }
 
 @media (max-width: 880px) {
-  .shell { grid-template-columns: 1fr; height: auto; min-height: 100vh; }
-  .sidebar { position: fixed; inset: 0 auto 0 0; width: min(300px, 86vw); z-index: 40; transform: translateX(-102%); transition: transform .2s ease; box-shadow: 0 0 40px rgba(10,20,40,.3); }
-  body[data-nav="open"] .sidebar { transform: none; }
+  .shell { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 100vh; }
+  .sidebar { position: fixed; inset: 0 auto 0 0; width: min(300px, 86vw); z-index: 40; transform: translateX(-102%); visibility: hidden; transition: transform .2s ease, visibility .2s; }
+  body[data-nav="open"] .sidebar { transform: none; visibility: visible; box-shadow: 0 0 40px rgba(10,20,40,.3); }
+  .proj-meta, .controls, .block { min-width: 0; }
+  .block { grid-template-columns: 32px minmax(0, 1fr); }
+  .page, .content { min-width: 0; }
+  .proj-meta { grid-template-columns: minmax(0, 1fr) 90px; }
+  .audio-row audio { min-width: 0; flex-basis: 100%; }
   .menu-btn.icon-btn { display: inline-grid; }
   main { overflow: visible; }
   .controls { grid-template-columns: 1fr 1fr; }
@@ -302,3 +307,11 @@ a.btn{text-decoration:none;color:var(--text);display:inline-flex;align-items:cen
 a.btn.primary{color:var(--accent-ink)}
 
 ::placeholder { color: var(--faint); opacity: 1; }
+
+/* ---------- stat cards ---------- */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+.stat { display: grid; gap: 2px; padding: 16px 18px; }
+.stat small { color: var(--muted); font-size: 13px; font-weight: 500; }
+.stat b { font-size: 30px; letter-spacing: -.02em; line-height: 1.15; }
+.stat span { color: var(--faint); font-size: 12px; }
+@media (max-width: 560px) { .stats { grid-template-columns: 1fr; } }
