@@ -76,6 +76,63 @@ def _number_words(int_part: str, frac_part: Optional[str] = None) -> str:
     return words
 
 
+_BULAN = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+]
+
+# Singkatan yang titiknya BUKAN akhir kalimat (tidak dipecah menjadi blok baru).
+_SINGKATAN_TITIK = {
+    "dr", "drs", "dra", "prof", "ir", "h", "hj", "bpk", "tn", "ny", "nn", "no", "jl", "st",
+    "sdr", "sdri", "mr", "mrs", "ms", "pt", "cv", "ud", "kab", "kec", "kel", "hlm", "vs", "bsc",
+}
+
+
+def _ordinal_words(n: int) -> str:
+    """ke-3 -> ketiga, ke-1 -> pertama, ke-20 -> kedua puluh."""
+    return "pertama" if n == 1 else "ke" + angka_ke_kata(n)
+
+
+def _tanggal_words(d: str, m: str, y: str) -> Optional[str]:
+    day, month = int(d), int(m)
+    if not (1 <= day <= 31 and 1 <= month <= 12):
+        return None
+    return f"{angka_ke_kata(day)} {_BULAN[month - 1]} {angka_ke_kata(int(y))}"
+
+
+def _jam_words(h: str, mnt: str) -> Optional[str]:
+    hour, minute = int(h), int(mnt)
+    if hour > 23 or minute > 59:
+        return None
+    words = angka_ke_kata(hour)
+    return words if minute == 0 else f"{words} {angka_ke_kata(minute)}"
+
+
+def _telepon_words(raw: str) -> str:
+    """Nomor telepon dibaca digit demi digit: 0812-3456 -> nol delapan satu dua ..."""
+    plus = raw.startswith("+")
+    digits = re.sub(r"\D", "", raw)
+    return ("plus " if plus else "") + digit_ke_kata(digits)
+
+
+def _split_sentences(paragraph: str) -> List[str]:
+    """Pecah di . ! ? + spasi, kecuali setelah singkatan (Dr., PT.) atau inisial satu huruf (A. Rahman)."""
+    parts: List[str] = []
+    start = 0
+    for m in re.finditer(r"[\.!\?]+\s+", paragraph):
+        before = paragraph[start : m.start()]
+        last = re.split(r"\s", before.strip())[-1] if before.strip() else ""
+        token = last.rstrip(".").lower().split(".")[-1]
+        if m.group(0).startswith(".") and not m.group(0).startswith("..") and (
+            token in _SINGKATAN_TITIK or (len(last) == 1 and last.isalpha() and last.isupper())
+        ):
+            continue
+        parts.append(paragraph[start : m.end()])
+        start = m.end()
+    parts.append(paragraph[start:])
+    return [x.strip() for x in parts if x.strip()]
+
+
 class ScriptParser:
     """
     Memecah naskah panjang menjadi blok kalimat pendek dan menormalisasi teks
@@ -123,6 +180,41 @@ class ScriptParser:
         # 1. Simbol
         text = text.replace("&", " dan ")
         text = re.sub(r"#(?=[A-Za-z])", "tagar ", text)
+        text = re.sub(r"\s?°\s?([CF])\b", lambda m: " derajat " + ("Celsius" if m.group(1) == "C" else "Fahrenheit"), text)
+
+        # 1b. Tanggal numerik dd/mm/yyyy dan dd-mm-yyyy
+        def _tgl(m: re.Match) -> str:
+            return _tanggal_words(m.group(1), m.group(2), m.group(3)) or m.group(0)
+
+        text = re.sub(r"(?<![\w/.-])(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?![\w/-])", _tgl, text)
+
+        # 1c. Nomor telepon (dibaca digit demi digit) sebelum angka diubah
+        text = re.sub(
+            r"(?<![\w.,])(?:\+62[\s-]?|0)\d{2,3}(?:[\s-]?\d{3,4}){2,3}(?![\w])",
+            lambda m: _telepon_words(m.group(0)),
+            text,
+        )
+
+        # 1d. Jam: 'jam 14.30' / 'pukul 09:15' / 14:30
+        def _jam(m: re.Match) -> str:
+            words = _jam_words(m.group(2), m.group(3))
+            return f"{m.group(1) or ''}{words}" if words else m.group(0)
+
+        text = re.sub(r"(?<![\w.,:])((?:jam|pukul)\s+)?(\d{1,2})[.:](\d{2})(?![\w.,:]*\d)", lambda m: _jam(m) if (m.group(1) or ":" in m.group(0)) else m.group(0), text, flags=re.IGNORECASE)
+
+        # 1e. Urutan ke-3 -> ketiga, pecahan umum, 3x -> 3 kali
+        text = re.sub(r"\bke-(\d+)\b", lambda m: _ordinal_words(int(m.group(1))), text, flags=re.IGNORECASE)
+        text = re.sub(r"(?<![\w/])1/2(?![\w/])", "setengah", text)
+        text = re.sub(r"(?<![\w/])1/4(?![\w/])", "seperempat", text)
+        text = re.sub(r"(?<![\w/])3/4(?![\w/])", "tiga perempat", text)
+        text = re.sub(r"\b(\d+)\s?x\b", r"\1 kali", text)
+
+        # 1f. Dolar: $50 / US$ 1.500 / $2,5 juta
+        text = re.sub(
+            rf"(?:US)?\$\s?({_NUM})(?:,(\d+))?(?:\s*(ribu|juta|miliar|milyar|triliun))?\b",
+            lambda m: f"{_number_words(m.group(1), m.group(2))}{' ' + m.group(3) if m.group(3) else ''} dolar",
+            text,
+        )
 
         # 2a. Rupiah dengan satuan desimal: Rp1,5 juta -> satu koma lima juta rupiah
         text = re.sub(
@@ -150,6 +242,13 @@ class ScriptParser:
         # 4. Desimal: 3,5 -> tiga koma lima
         text = re.sub(
             rf"(?<![\w.,])({_NUM}),(\d+)(?![\w])",
+            lambda m: _number_words(m.group(1), m.group(2)),
+            text,
+        )
+
+        # 4b. Desimal gaya titik: 2.5 / 3.14 (1-2 digit di belakang titik, bukan pemisah ribuan)
+        text = re.sub(
+            r"(?<![\w.,])(\d+)\.(\d{1,2})(?![\w]|\.\d)",
             lambda m: _number_words(m.group(1), m.group(2)),
             text,
         )
@@ -189,8 +288,7 @@ class ScriptParser:
 
         for p_idx, paragraph in enumerate(paragraphs):
             # Pecah kalimat berdasarkan tanda baca akhir (. ! ?) diikuti spasi
-            sentences = re.split(r"(?<=[\.!\?])\s+", paragraph)
-            sentences = [s.strip() for s in sentences if s.strip()]
+            sentences = _split_sentences(paragraph)
 
             for s_idx, sentence in enumerate(sentences):
                 is_last_sentence_in_paragraph = s_idx == len(sentences) - 1

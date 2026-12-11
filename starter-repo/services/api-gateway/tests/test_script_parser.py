@@ -130,3 +130,47 @@ def test_parse_jeda_paragraf(parser):
     assert [b["pause_after_ms"] for b in blocks] == [350, 650, 0]
     assert [b["order_index"] for b in blocks] == [0, 1, 2]
     assert set(blocks[0]) == {"order_index", "raw_text", "normalized_text", "pause_after_ms", "audio_hash"}
+
+
+# ---------- pengayaan parser (roadmap minggu 3-4) ----------
+@pytest.mark.parametrize(
+    "src,expected",
+    [
+        ("Tanggal 17/08/1945.", "Tanggal tujuh belas Agustus seribu sembilan ratus empat puluh lima."),
+        ("Mulai jam 14.30 ya.", "Mulai jam empat belas tiga puluh ya."),
+        ("Pukul 09:00 tepat.", "Pukul sembilan tepat."),
+        ("Hubungi 0812-3456-7890.", "Hubungi nol delapan satu dua tiga empat lima enam tujuh delapan sembilan nol."),
+        ("Harga $50 atau US$ 1.500.", "Harga lima puluh dolar atau seribu lima ratus dolar."),
+        ("Urutan ke-3 dan ke-1.", "Urutan ketiga dan pertama."),
+        ("Beli 3x lipat, 1/2 porsi.", "Beli tiga kali lipat, setengah porsi."),
+        ("Suhu 25°C.", "Suhu dua puluh lima derajat Celsius."),
+        ("Berat 3,5 kg.", "Berat tiga koma lima kilogram."),
+        ("Versi 2.5 rilis.", "Versi dua koma lima rilis."),
+        ("Dr. Budi dari PT. Maju.", "dokter Budi dari pe te Maju."),
+    ],
+)
+def test_aturan_normalisasi_baru(parser, src, expected):
+    assert parser.normalize_text(src) == expected
+
+
+def test_angka_ribuan_tidak_jadi_desimal_titik(parser):
+    assert parser.normalize_text("Ada 1.500 dan 10.000.000 orang.") == "Ada seribu lima ratus dan sepuluh juta orang."
+
+
+def test_jam_tanpa_kata_jam_tidak_dianggap_waktu(parser):
+    # tanpa 'jam'/'pukul' dan tanpa titik dua, 14.30 dibaca sebagai desimal
+    assert parser.normalize_text("Skor 14.30.") == "Skor empat belas koma tiga nol."
+
+
+def test_pecah_kalimat_tidak_terpotong_singkatan(parser):
+    blocks = parser.parse("Saya Dr. Budi dari PT. Maju. Apa kabar? Bertemu A. Rahman. Sampai jumpa.")
+    assert [b["raw_text"] for b in blocks] == [
+        "Saya Dr. Budi dari PT. Maju.",
+        "Apa kabar?",
+        "Bertemu A. Rahman.",
+        "Sampai jumpa.",
+    ]
+
+
+def test_istilah_teknologi_baru(parser):
+    assert parser.normalize_text("Belajar Python dan GitHub untuk SQL.") == "Belajar paiton dan git hab untuk es ku el."
