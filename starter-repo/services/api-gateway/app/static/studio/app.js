@@ -371,7 +371,7 @@
       file: null,
       duration: null,
     };
-    const engineSel = h("select", { id: "v-engine" }, h("option", { value: "gpt_sovits" }, "GPT-SoVITS (referensi 3–10 detik)"), h("option", { value: "openvoice" }, "OpenVoice (referensi 3–30 detik)"));
+    const engineSel = h("select", { id: "v-engine" }, h("option", { value: "voxcpm" }, "VoxCPM2 (referensi 3–30 detik, mendukung Bahasa Indonesia)"), h("option", { value: "gpt_sovits" }, "GPT-SoVITS (referensi 3–10 detik)"), h("option", { value: "openvoice" }, "OpenVoice (referensi 3–30 detik)"));
     const nameIn = h("input", { type: "text", id: "v-name", placeholder: "mis. Narasi Santai", maxLength: 150, autocomplete: "off" });
     const textIn = h("textarea", { id: "v-text", rows: 3, placeholder: "Tulis persis apa yang diucapkan di rekaman, kata per kata." });
     const speedIn = h("input", { type: "number", id: "v-speed", min: 0.75, max: 1.5, step: 0.05, value: 1.0 });
@@ -494,7 +494,7 @@
           "tr",
           null,
           h("td", { class: "c-name" }, h("b", null, v.name), h("span", { class: "ref", title: v.reference_text }, "“", v.reference_text, "”")),
-          h("td", null, h("span", { class: "badge accent" }, v.engine_type === "gpt_sovits" ? "GPT-SoVITS" : "OpenVoice")),
+          h("td", null, h("span", { class: "badge accent" }, ({ gpt_sovits: "GPT-SoVITS", voxcpm: "VoxCPM2", openvoice: "OpenVoice" })[v.engine_type] || v.engine_type)),
           h("td", { class: "mono" }, v.duration_s ? fmtDur(v.duration_s) : "–"),
           h("td", { class: "mono" }, `${Number(v.default_speed).toFixed(2)}×`),
           h("td", null, h("audio", { controls: true, preload: "none", src: `${API}/voices/${encodeURIComponent(v.id)}/sample`, "aria-label": `Sampel suara ${v.name}` })),

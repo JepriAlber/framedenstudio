@@ -10,7 +10,30 @@ Kontrak job: lihat docstring [job_protocol.py](job_protocol.py).
 | `mock` (default) | `MockTTSAdapter` (nada sinus) | Tidak | Pengembangan, CI, uji alur |
 | `real` | `GPTSoVITSAdapter` (HTTP ke server GPT-SoVITS) | **Ya** (NVIDIA disarankan) | Suara kloning sungguhan |
 
-`openvoice` belum diimplementasikan (`real` + `engine_type=openvoice` → `NotImplementedError`).
+Engine yang tersedia di mode `real`, dipilih lewat `engine_type` profil suara:
+
+| `engine_type` | Cara kerja | Bahasa Indonesia | Referensi |
+|---|---|---|---|
+| `voxcpm` | Library `voxcpm` dijalankan **lokal** di worker (`adapters/voxcpm.py`) | Didukung resmi menurut README VoxCPM2 (belum diuji pada mesin ini) | 3-30 detik |
+| `gpt_sovits` | HTTP ke server GPT-SoVITS | Tidak resmi (lihat catatan di bawah) | 3-10 detik |
+| `openvoice` | belum diimplementasikan | - | - |
+
+### VoxCPM2 (`engine_type=voxcpm`)
+
+```bash
+# 1) pasang PyTorch yang cocok dengan CUDA Anda (https://pytorch.org), lalu:
+pip install -r requirements-voxcpm.txt
+# 2) uji asap: 5 kalimat, hasilnya WAJIB didengar
+python scripts/smoke_test_voxcpm.py --ref C:/suara/saya.wav --ref-text "Halo, ini suara saya." --out ./smoke_voxcpm
+# 3) jalankan worker
+TTS_BACKEND=real python worker.py
+```
+
+- Butuh Python 3.10-3.12. README VoxCPM menyebut VoxCPM2 (2B) memakai sekitar 8 GB VRAM dan CUDA 12+.
+- Berjalan **lokal**: rekaman referensi tidak dikirim ke Space/API Hugging Face. Bobot diunduh sekali dari Hugging Face saat pertama dimuat.
+- Env: `VOXCPM_MODEL` (default `openbmb/VoxCPM2`, boleh path lokal), `VOXCPM_CFG_VALUE` (2.0), `VOXCPM_TIMESTEPS` (10), `VOXCPM_LOAD_DENOISER` (0).
+- VoxCPM tidak punya parameter kecepatan: slider kecepatan diterapkan sesudah sintesis dengan time-stretch (`pedalboard`).
+- Mode kloning: "Ultimate Cloning" (audio + transkrip persis), jadi transkrip di Voice Vault harus akurat.
 
 ## Menjalankan
 

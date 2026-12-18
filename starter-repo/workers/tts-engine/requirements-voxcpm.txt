@@ -1,0 +1,6 @@
+# Dependensi TAMBAHAN untuk engine VoxCPM2 (TTS_BACKEND=real, engine_type=voxcpm).
+# Butuh Python 3.10-3.12. Untuk VoxCPM2 (2B) README menyebut GPU NVIDIA ~8 GB VRAM dan CUDA 12+.
+# Pasang PyTorch yang cocok dengan CUDA Anda LEBIH DULU (https://pytorch.org/get-started/locally/).
+-r requirements.txt
+voxcpm
+pedalboard>=0.9.15   # time-stretch untuk slider kecepatan (VoxCPM tidak punya parameter kecepatan)

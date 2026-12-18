@@ -16,7 +16,7 @@ from app.schemas import VoiceOut, VoiceUpdate
 router = APIRouter(prefix="/api/v1/voices", tags=["voice-vault"])
 
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
-ALLOWED_ENGINES = {"gpt_sovits", "openvoice"}
+ALLOWED_ENGINES = {"gpt_sovits", "openvoice", "voxcpm"}
 # GPT-SoVITS menolak referensi di luar 3-10 detik (TTS.py: OSError). Batas umum 3-30 s ada di audio_validation.
 ENGINE_MAX_REFERENCE_S = {"gpt_sovits": 10.0}
 _CHUNK = 1024 * 1024
@@ -70,7 +70,7 @@ async def create_voice(
     if not reference_text:
         raise HTTPException(status_code=422, detail="Transkrip referensi tidak boleh kosong.")
     if engine_type not in ALLOWED_ENGINES:
-        raise HTTPException(status_code=422, detail="engine_type harus 'gpt_sovits' atau 'openvoice'.")
+        raise HTTPException(status_code=422, detail="engine_type harus 'gpt_sovits', 'voxcpm', atau 'openvoice'.")
     if not 0.75 <= default_speed <= 1.5:
         raise HTTPException(status_code=422, detail="default_speed harus antara 0.75 dan 1.5.")
 

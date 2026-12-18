@@ -16,7 +16,11 @@ def _build(engine_type: str) -> BaseTTSAdapter:
             from .gpt_sovits import GPTSoVITSAdapter  # impor malas: httpx hanya dibutuhkan mode real
 
             return GPTSoVITSAdapter()
-        raise NotImplementedError(f"Engine {engine_type!r} belum diimplementasikan (baru gpt_sovits).")
+        if engine_type == "voxcpm":
+            from .voxcpm import VoxCPMAdapter  # impor malas: torch/voxcpm hanya dimuat bila dipakai
+
+            return VoxCPMAdapter()
+        raise NotImplementedError(f"Engine {engine_type!r} belum diimplementasikan (gpt_sovits, voxcpm).")
     raise ValueError(f"TTS_BACKEND tidak dikenal: {backend!r} (gunakan 'mock' atau 'real')")
 
 

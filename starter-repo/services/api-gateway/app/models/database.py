@@ -45,7 +45,7 @@ class VoiceProfile(Base):
 
     id = Column(String, primary_key=True, default=generate_uuid)
     name = Column(String(150), nullable=False)
-    engine_type = Column(String(50), default="gpt_sovits")  # gpt_sovits | openvoice
+    engine_type = Column(String(50), default="gpt_sovits")  # gpt_sovits | voxcpm | openvoice
     reference_audio_path = Column(String(512), nullable=False)
     reference_text = Column(Text, nullable=False)
     embedding_path = Column(String(512), nullable=True)

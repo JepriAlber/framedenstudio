@@ -231,3 +231,15 @@ def test_update_voice_rejects_blank_and_unknown(client):
     assert client.patch(f"{API}/voices/{voice['id']}", json={"reference_text": "   "}).status_code == 422
     assert client.patch(f"{API}/voices/{voice['id']}", json={"default_speed": 3}).status_code == 422
     assert client.patch(f"{API}/voices/{uuid.uuid4()}", json={"name": "x"}).status_code == 404
+
+
+def test_voxcpm_voice_is_stored_and_listed(client):
+    r = upload(client, make_wav_bytes(12), engine_type="voxcpm")  # 12 s: ditolak GPT-SoVITS, boleh VoxCPM
+    assert r.status_code == 201, r.text
+    assert r.json()["engine_type"] == "voxcpm"
+    assert any(v["engine_type"] == "voxcpm" for v in client.get(f"{API}/voices").json())
+
+
+def test_voxcpm_still_rejects_too_short_and_too_long(client):
+    assert upload(client, make_wav_bytes(2), engine_type="voxcpm").status_code == 422
+    assert upload(client, make_wav_bytes(31), engine_type="voxcpm").status_code == 422
