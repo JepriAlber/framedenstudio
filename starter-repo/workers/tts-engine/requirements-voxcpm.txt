@@ -4,3 +4,7 @@
 -r requirements.txt
 voxcpm
 pedalboard>=0.9.15   # time-stretch untuk slider kecepatan (VoxCPM tidak punya parameter kecepatan)
+# Server HTTP untuk mesin GPU (voxcpm_server.py)
+fastapi>=0.115.0
+uvicorn>=0.32.0
+python-multipart>=0.0.12

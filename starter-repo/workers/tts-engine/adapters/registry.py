@@ -17,6 +17,10 @@ def _build(engine_type: str) -> BaseTTSAdapter:
 
             return GPTSoVITSAdapter()
         if engine_type == "voxcpm":
+            if os.getenv("VOXCPM_REMOTE_URL"):  # model di mesin GPU lain (voxcpm_server.py)
+                from .voxcpm_remote import VoxCPMRemoteAdapter
+
+                return VoxCPMRemoteAdapter()
             from .voxcpm import VoxCPMAdapter  # impor malas: torch/voxcpm hanya dimuat bila dipakai
 
             return VoxCPMAdapter()

@@ -35,6 +35,35 @@ TTS_BACKEND=real python worker.py
 - VoxCPM tidak punya parameter kecepatan: slider kecepatan diterapkan sesudah sintesis dengan time-stretch (`pedalboard`).
 - Mode kloning: "Ultimate Cloning" (audio + transkrip persis), jadi transkrip di Voice Vault harus akurat.
 
+### Aplikasi di laptop, GPU di mesin lain (disarankan)
+
+Laptop tanpa GPU NVIDIA tidak sanggup menjalankan VoxCPM2. Pisahkan: aplikasi + worker tetap di laptop,
+model di mesin GPU lewat `voxcpm_server.py`. Rekaman referensi ikut dikirim ke mesin GPU pada tiap
+permintaan, jadi **pakai hanya mesin milik sendiri lewat jaringan terenkripsi** (mis. Tailscale/VPN),
+jangan membuka port ke internet publik.
+
+**Di mesin GPU:**
+```bash
+pip install -r requirements-voxcpm.txt          # setelah PyTorch+CUDA terpasang
+python -c "import secrets; print(secrets.token_urlsafe(32))"   # salin sebagai token
+set VOXCPM_SERVER_TOKEN=<token>                 # WAJIB; server menolak start tanpa ini
+set VOXCPM_SERVER_HOST=<alamat Tailscale mesin ini>   # default 127.0.0.1 (tidak terjangkau laptop)
+python voxcpm_server.py                         # port 9890 (VOXCPM_SERVER_PORT)
+```
+
+**Di laptop** (worker), sebelum menjalankan `scripts/dev.sh`:
+```bash
+export TTS_BACKEND=real
+export VOXCPM_REMOTE_URL=http://<alamat Tailscale mesin GPU>:9890
+export VOXCPM_REMOTE_TOKEN=<token yang sama>
+```
+Bila `VOXCPM_REMOTE_URL` diisi, `engine_type=voxcpm` memakai server jarak jauh; bila kosong, memakai model lokal.
+
+Perilaku: server memproses **satu sintesis per waktu** (kunci GPU), menolak permintaan tanpa token (401),
+membatasi ukuran referensi (25 MB) dan panjang teks, dan tidak membocorkan detail error internal.
+`GET /health` terbuka tanpa token dan hanya mengembalikan nama model.
+
+
 ## Menjalankan
 
 ```bash
