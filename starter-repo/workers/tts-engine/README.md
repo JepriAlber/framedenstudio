@@ -59,6 +59,19 @@ export VOXCPM_REMOTE_TOKEN=<token yang sama>
 ```
 Bila `VOXCPM_REMOTE_URL` diisi, `engine_type=voxcpm` memakai server jarak jauh; bila kosong, memakai model lokal.
 
+### Tanpa mesin GPU: Google Colab (gratis, sementara)
+
+Buka [notebook Colab](https://colab.research.google.com/github/JepriAlber/framedenstudio/blob/main/starter-repo/workers/tts-engine/notebooks/voxcpm_server_colab.ipynb),
+pilih runtime **GPU (T4)**, jalankan sel 1-4 berurutan. Sel 4 (`scripts/colab_bootstrap.py`) menyalakan server,
+membuka tunnel HTTPS (cloudflared), dan mencetak tiga baris `export ...` untuk disalin ke terminal laptop.
+
+Yang perlu diketahui:
+- Rekaman suara dikirim ke mesin Colab (milik Google) pada tiap permintaan. Alamat tunnel **publik**; pelindungnya hanya token acak, jadi jangan bagikan output notebook.
+- Sesi sementara: bisa terputus dan **alamat berubah setiap sesi** (isi ulang `VOXCPM_REMOTE_URL` di laptop).
+- Tunnel cepat Cloudflare memutus respons yang lebih dari sekitar 100 detik; satu kalimat biasanya jauh di bawah itu, tetapi blok yang sangat panjang bisa kena.
+- Belum diuji dengan VoxCPM asli di Colab (versi Python/CUDA Colab harus memenuhi syarat VoxCPM: Python 3.10-3.12, CUDA 12+).
+- Alternatif berbayar tanpa batas sesi: sewa GPU per jam, lalu jalankan `voxcpm_server.py` seperti di atas.
+
 Perilaku: server memproses **satu sintesis per waktu** (kunci GPU), menolak permintaan tanpa token (401),
 membatasi ukuran referensi (25 MB) dan panjang teks, dan tidak membocorkan detail error internal.
 `GET /health` terbuka tanpa token dan hanya mengembalikan nama model.
