@@ -1,14 +1,17 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from redis.exceptions import RedisError
 
+import json
+
 from app.core.config import STORAGE_DIR
+from app.core.queue import get_redis
 from app.api import blocks as blocks_api
 from app.api import export as export_api
 from app.api import projects as projects_api
@@ -80,6 +83,22 @@ def health_check():
             "video_studio": "planned (Phase 3)",
         },
     }
+
+
+@app.get("/api/v1/system/worker")
+def worker_status(r=Depends(get_redis)):
+    """Apakah worker TTS aktif dan memakai mode apa ('mock' = nada uji, 'real' = suara sungguhan)."""
+    try:
+        raw = r.get("worker:tts:info")
+    except RedisError:
+        return {"online": False, "backend": None, "redis": False}
+    if not raw:
+        return {"online": False, "backend": None, "redis": True}
+    try:
+        info = json.loads(raw)
+    except ValueError:
+        return {"online": False, "backend": None, "redis": True}
+    return {"online": True, "backend": info.get("backend"), "redis": True}
 
 
 @app.post("/api/v1/utils/parse-script")

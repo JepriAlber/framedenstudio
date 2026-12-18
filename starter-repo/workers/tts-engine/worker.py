@@ -5,6 +5,7 @@ Job diproses SATU per satu (aman untuk VRAM, QA-07). Kontrak: lihat job_protocol
 Jalankan:  python worker.py
 Env: REDIS_URL, QUEUE_AUDIO, STORAGE_DIR, TTS_BACKEND (mock|real)
 """
+import json
 import logging
 import os
 import sys
@@ -120,6 +121,23 @@ def make_redis_client(url: str, brpop_timeout: int = BRPOP_TIMEOUT_S):
     return redis.Redis.from_url(url, socket_timeout=brpop_timeout + SOCKET_TIMEOUT_MARGIN_S, protocol=2)
 
 
+WORKER_INFO_KEY = "worker:tts:info"
+WORKER_INFO_TTL_S = 30  # lebih besar dari BRPOP_TIMEOUT_S: worker yang mati/berhenti otomatis tampak offline
+
+
+def worker_backend() -> str:
+    """'mock' (nada sinus uji) atau 'real' (suara kloning sungguhan)."""
+    return os.getenv("TTS_BACKEND", "mock").lower()
+
+
+def announce(client) -> None:
+    """Catat mode worker di Redis supaya API/UI bisa memperingatkan pengguna. Kegagalan di sini tidak boleh mematikan worker."""
+    try:
+        client.set(WORKER_INFO_KEY, json.dumps({"backend": worker_backend(), "queue": queue_name()}), ex=WORKER_INFO_TTL_S)
+    except redis.exceptions.RedisError:
+        pass
+
+
 def run_loop(
     client,
     adapter_provider: AdapterProvider,
@@ -129,6 +147,7 @@ def run_loop(
 ) -> None:
     """Loop utama. Error Redis (putus/timeout) dicatat lalu dicoba lagi; worker tidak mati."""
     while not should_stop():
+        announce(client)
         try:
             process_one(client, adapter_provider, timeout=timeout)
         except redis.exceptions.RedisError as exc:

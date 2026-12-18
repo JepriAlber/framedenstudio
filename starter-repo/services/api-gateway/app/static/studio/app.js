@@ -154,6 +154,7 @@
     poll: null,
     token: 0, // menggagalkan callback lama saat pindah halaman
     healthOk: null,
+    worker: { online: null, backend: null },
   };
 
   const voiceName = (id) => (S.voices.find((v) => v.id === id) || {}).name || "(suara dihapus)";
@@ -243,6 +244,7 @@
             h("button", { class: "btn ghost icon-btn menu-btn", type: "button", "aria-label": "Buka menu", onclick: () => (document.body.dataset.nav = "open") }, icon("menu")),
             h("h1", { id: "page-title" }, "Beranda"),
             h("div", { class: "spacer" }),
+            h("span", { class: "worker-pill", id: "worker-pill", hidden: true }),
             h("div", { class: "health", id: "health", "data-ok": "unknown" }, h("span", { class: "dot" }), h("span", { id: "health-text" }, "Memeriksa…")),
             h("button", { class: "btn ghost icon-btn", id: "theme-btn", type: "button", onclick: () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark") }),
           ),
@@ -290,6 +292,27 @@
       el.dataset.ok = String(ok);
       $("#health-text").textContent = ok ? "API terhubung" : "API tidak terjangkau";
     }
+  }
+
+  async function checkWorker() {
+    try {
+      const res = await fetch("/api/v1/system/worker");
+      S.worker = res.ok ? await res.json() : { online: null, backend: null };
+    } catch {
+      S.worker = { online: null, backend: null };
+    }
+    const pill = $("#worker-pill");
+    if (pill) {
+      const mock = S.worker.online && S.worker.backend === "mock";
+      const off = S.worker.online === false;
+      pill.hidden = !(mock || off);
+      pill.dataset.kind = off ? "off" : "mock";
+      pill.textContent = off ? "Worker TTS mati" : "Suara uji (bukan suara asli)";
+      pill.title = off
+        ? "Tidak ada worker yang mengambil job render. Jalankan scripts/dev.sh."
+        : "Worker memakai TTS_BACKEND=mock: hasil render hanya nada 'bip' untuk menguji alur. Untuk suara kloning asli, pakai engine VoxCPM2 (lihat README worker).";
+    }
+    paintBanners();
   }
 
   async function refreshLists() {
@@ -935,6 +958,12 @@
     } else if (anyNoVoice && p.blocks.length) {
       box.append(h("div", { class: "notice warn", style: "margin-bottom:14px" }, h("span", null, h("b", null, "Pilih suara bawaan "), "di kolom “Suara bawaan” di atas untuk mulai merender.")));
     }
+    if (S.worker.online && S.worker.backend === "mock" && p.blocks.length) {
+      box.append(h("div", { class: "notice warn", style: "margin-bottom:14px" }, h("span", null, h("b", null, "Mode uji: "), "worker memakai suara uji, jadi hasil render hanya berupa nada “bip”, bukan suara Anda. Suara asli butuh engine VoxCPM2 di mesin GPU (lihat README worker).")));
+    }
+    if (S.worker.online === false && p.blocks.length) {
+      box.append(h("div", { class: "notice bad", style: "margin-bottom:14px" }, h("span", null, h("b", null, "Worker TTS tidak aktif. "), "Render tidak akan diproses. Jalankan scripts/dev.sh.")));
+    }
     const stuck = [...S.queuedSince.values()].some((t) => Date.now() - t > 20000);
     if (stuck && S.counts.queued > 0) {
       box.append(h("div", { class: "notice bad", style: "margin-bottom:14px" }, h("span", null, h("b", null, "Belum ada worker yang mengambil job. "), "Pastikan Redis dan worker TTS sedang berjalan.")));
@@ -1058,6 +1087,8 @@
   window.addEventListener("hashchange", route);
   buildShell();
   checkHealth();
+  checkWorker();
   setInterval(checkHealth, 20000);
+  setInterval(checkWorker, 10000);
   route();
 })();

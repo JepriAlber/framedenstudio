@@ -295,3 +295,28 @@ def test_qa07_fifteen_jobs_run_one_at_a_time_in_order(r, root, monkeypatch):
     states = {n: status(r, n) for n in names}
     assert states["kalimat-07"]["status"] == "failed" and "out of memory" in states["kalimat-07"]["error"]
     assert all(s["status"] == "done" for n, s in states.items() if n != "kalimat-07")
+
+
+# ---------- pengumuman mode worker ----------
+def test_announce_publishes_backend_with_expiry(r, monkeypatch):
+    monkeypatch.setenv("TTS_BACKEND", "mock")
+    worker.announce(r)
+    assert json.loads(r.get(worker.WORKER_INFO_KEY))["backend"] == "mock"
+    assert 0 < r.ttl(worker.WORKER_INFO_KEY) <= worker.WORKER_INFO_TTL_S
+    assert worker.WORKER_INFO_TTL_S > worker.BRPOP_TIMEOUT_S  # tetap "online" selama menunggu job
+
+
+def test_announce_reports_real_backend(r, monkeypatch):
+    monkeypatch.setenv("TTS_BACKEND", "REAL")
+    worker.announce(r)
+    assert json.loads(r.get(worker.WORKER_INFO_KEY))["backend"] == "real"
+
+
+def test_announce_survives_redis_error():
+    import redis as redis_lib
+
+    class Broken:
+        def set(self, *a, **k):
+            raise redis_lib.exceptions.ConnectionError("putus")
+
+    worker.announce(Broken())  # tidak boleh melempar
