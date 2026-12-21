@@ -52,7 +52,16 @@ app.include_router(export_api.router)
 
 # UI Studio: HTML/CSS/JS biasa tanpa langkah build, disajikan di /studio (lihat app/static/studio).
 STUDIO_DIR = Path(__file__).parent / "static" / "studio"
-app.mount("/studio", StaticFiles(directory=STUDIO_DIR, html=True), name="studio")
+class NoCacheStaticFiles(StaticFiles):
+    """Browser wajib memvalidasi ulang (ETag) tiap kali; tanpa ini UI lama bisa tersimpan berjam-jam."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
+app.mount("/studio", NoCacheStaticFiles(directory=STUDIO_DIR, html=True), name="studio")
 
 
 @app.get("/", include_in_schema=False)
